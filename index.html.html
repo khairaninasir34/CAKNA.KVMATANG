@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEJIWA C.A.K.N.A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --navy-deep:#0A1628;
+    --navy:#102843;
+    --navy-card:#16335a;
+    --navy-card-light:#1c3f6e;
+    --gold:#D4AF37;
+    --gold-soft:#E9CE6E;
+    --white:#F6F5F0;
+    --muted:#9FB3CC;
+    --merit:#3D8B6D;
+    --merit-bg:rgba(61,139,109,0.14);
+    --demerit:#C0473A;
+    --demerit-bg:rgba(192,71,58,0.14);
+    --line:rgba(255,255,255,0.08);
+    --radius:14px;
+    --font-display:'Sora',sans-serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:var(--font-body);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(212,175,55,0.07), transparent 45%),
+      linear-gradient(160deg, var(--navy-deep) 0%, var(--navy) 60%, #0d2038 100%);
+    color:var(--white);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit; text-decoration:none;}
+  button{font-family:inherit; cursor:pointer; border:none;}
+
+  /* ===== TOP BAR ===== */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px;
+    border-bottom:1px solid var(--line);
+    background:rgba(10,22,40,0.6);
+    backdrop-filter:blur(8px);
+    position:sticky; top:0; z-index:50;
+    flex-wrap:wrap; gap:14px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:42px; height:42px; border-radius:10px;
+    background:linear-gradient(135deg, var(--gold), #8a6d1f);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:800; font-size:17px; color:var(--navy-deep);
+  }
+  .brand-text .title{font-family:var(--font-display); font-weight:700; font-size:16px; letter-spacing:0.5px;}
+  .brand-text .sub{font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase;}
+
+  .role-switcher{display:flex; gap:6px; background:rgba(0,0,0,0.2); padding:5px; border-radius:12px;}
+  .role-switcher button{
+    padding:9px 16px; border-radius:9px; font-size:12.5px; font-weight:600;
+    color:var(--muted); background:transparent; transition:all .2s ease;
+    display:flex; align-items:center; gap:6px;
+  }
+  .role-switcher button.active{background:var(--gold); color:var(--navy-deep);}
+  .role-switcher button:hover:not(.active){color:var(--white); background:rgba(255,255,255,0.06);}
+
+  .demo-tag{
+    font-size:10.5px; font-weight:600; color:var(--navy-deep); background:var(--gold-soft);
+    padding:5px 10px; border-radius:7px; letter-spacing:0.5px;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app{display:flex; min-height:calc(100vh - 73px);}
+  .sidebar{
+    width:210px; flex-shrink:0; border-right:1px solid var(--line);
+    padding:20px 14px; display:flex; flex-direction:column; gap:4px;
+  }
+  .sidebar .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:9px; font-size:13.5px; font-weight:500; color:var(--muted);
+    transition:all .15s ease; cursor:pointer;
+  }
+  .sidebar .nav-item.active{background:var(--navy-card-light); color:var(--white); font-weight:600;}
+  .sidebar .nav-item:hover:not(.active){background:rgba(255,255,255,0.04); color:var(--white);}
+  .sidebar .nav-icon{width:18px; text-align:center; opacity:0.85;}
+  .sidebar .nav-label-group{font-size:10px; text-transform:uppercase; letter-spacing:1.2px; color:#5b7396; margin:14px 12px 6px; font-weight:700;}
+
+  .main{flex:1; padding:26px 30px 60px; max-width:1180px;}
+  .view{display:none;}
+  .view.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .page-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:22px; flex-wrap:wrap; gap:12px;}
+  .page-head h1{font-family:var(--font-display); font-size:22px; font-weight:700;}
+  .page-head p{font-size:13px; color:var(--muted); margin-top:4px;}
+  .btn{
+    padding:10px 18px; border-radius:10px; font-size:13px; font-weight:600;
+    background:var(--gold); color:var(--navy-deep); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(212,175,55,0.25);}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--white);}
+  .btn.merit-btn{background:var(--merit); color:white;}
+  .btn.demerit-btn{background:var(--demerit); color:white;}
+
+  /* ===== CARDS / GRID ===== */
+  .grid{display:grid; gap:16px;}
+  .grid-4{grid-template-columns:repeat(4, 1fr);}
+  .grid-3{grid-template-columns:repeat(3, 1fr);}
+  .grid-2{grid-template-columns:1.4fr 1fr;}
+  @media (max-width:980px){ .grid-4,.grid-3,.grid-2{grid-template-columns:1fr 1fr;} }
+
+  .card{
+    background:linear-gradient(165deg, var(--navy-card), var(--navy));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px;
+  }
+  .kpi .label{font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; font-weight:600;}
+  .kpi .value{font-family:var(--font-display); font-size:30px; font-weight:800; margin-top:8px;}
+  .kpi .delta{font-size:11.5px; margin-top:6px; font-weight:600;}
+  .delta.up{color:var(--merit);} .delta.down{color:var(--demerit);}
+
+  .card h3{font-family:var(--font-display); font-size:14.5px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;}
+  .card h3 span.tag{font-size:10.5px; font-weight:600; color:var(--muted); text-transform:none;}
+
+  /* ===== TABLE ===== */
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{text-align:left; color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.6px; padding:8px 10px; border-bottom:1px solid var(--line);}
+  td{padding:11px 10px; border-bottom:1px solid rgba(255,255,255,0.05);}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  .pill{padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block;}
+  .pill.pending{background:rgba(212,175,55,0.16); color:var(--gold-soft);}
+  .pill.approved{background:var(--merit-bg); color:var(--merit);}
+  .pill.rejected{background:var(--demerit-bg); color:#e08075;}
+  .avatar{width:30px; height:30px; border-radius:50%; background:var(--navy-card-light); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--gold-soft); margin-right:8px; vertical-align:middle;}
+
+  /* ===== CHARTS (static SVG) ===== */
+  .bars{display:flex; align-items:flex-end; gap:14px; height:150px; padding-top:10px;}
+  .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .bar-col .bar{width:100%; border-radius:6px 6px 2px 2px; background:linear-gradient(180deg, var(--gold-soft), var(--gold));}
+  .bar-col .lbl{font-size:10.5px; color:var(--muted);}
+  .bar-col .val{font-size:11px; font-weight:700; color:var(--white);}
+
+  .leaderboard-row{display:flex; align-items:center; gap:12px; padding:11px 8px; border-radius:10px; transition:background .15s;}
+  .leaderboard-row:hover{background:rgba(255,255,255,0.03);}
+  .rank-badge{width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; font-family:var(--font-display);}
+  .rank-1{background:var(--gold); color:var(--navy-deep);}
+  .rank-2{background:#B9C4D4; color:var(--navy-deep);}
+  .rank-3{background:#9C6B3D; color:white;}
+  .rank-other{background:rgba(255,255,255,0.06); color:var(--muted);}
+  .lb-score{margin-left:auto; font-family:var(--font-mono); font-weight:700; font-size:13px;}
+  .lb-score.merit{color:var(--merit);}
+
+  /* QR SCAN MOCK */
+  .qr-frame{
+    width:220px; height:220px; margin:0 auto; border-radius:18px;
+    background:repeating-linear-gradient(45deg, #0c1c30, #0c1c30 10px, #0e2138 10px, #0e2138 20px);
+    border:2px dashed rgba(212,175,55,0.4);
+    display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+  }
+  .qr-frame::before{
+    content:''; position:absolute; left:8%; top:0; width:84%; height:3px; background:var(--gold);
+    box-shadow:0 0 12px var(--gold);
+    animation:scanline 1.8s ease-in-out infinite;
+  }
+  @keyframes scanline{0%{top:6%;} 50%{top:88%;} 100%{top:6%;}}
+  .qr-frame svg{opacity:0.9; z-index:1;}
+
+  .student-found{
+    display:flex; gap:14px; align-items:center; background:rgba(61,139,109,0.08);
+    border:1px solid rgba(61,139,109,0.3); border-radius:12px; padding:14px; margin-top:18px;
+  }
+  .student-found .photo{width:54px; height:54px; border-radius:12px; background:var(--navy-card-light); display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--gold-soft); font-family:var(--font-display);}
+
+  .category-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px;}
+  .cat-btn{
+    text-align:left; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:rgba(255,255,255,0.02); transition:all .15s;
+  }
+  .cat-btn:hover{border-color:var(--gold); transform:translateY(-1px);}
+  .cat-btn.demerit:hover{border-color:var(--demerit);}
+  .cat-btn .pts{font-family:var(--font-mono); font-weight:700; font-size:13px;}
+  .cat-btn .pts.plus{color:var(--merit);}
+  .cat-btn .pts.minus{color:var(--demerit);}
+  .cat-btn .name{font-size:12.5px; color:var(--muted); margin-top:3px;}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px;
+    background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.3); font-size:11.5px; font-weight:600;
+  }
+  .score-ring-wrap{display:flex; align-items:center; gap:24px; flex-wrap:wrap;}
+
+  .footer-note{margin-top:36px; padding:16px 20px; border-radius:12px; background:rgba(212,175,55,0.06); border:1px solid rgba(212,175,55,0.2); font-size:12px; color:var(--muted); line-height:1.6;}
+  .footer-note b{color:var(--gold-soft);}
+
+  .alert-banner{
+    display:flex; align-items:center; gap:12px; padding:14px 18px; border-radius:12px;
+    background:rgba(192,71,58,0.1); border:1px solid rgba(192,71,58,0.35); margin-bottom:16px; font-size:13px;
+  }
+  .alert-banner .icon{font-size:18px; flex-shrink:0;}
+  .alert-banner b{color:#e08075;}
+  .date-cell{font-family:var(--font-mono); font-size:11.5px; white-space:nowrap;}
+  .date-cell .overdue-tag{
+    display:block; margin-top:4px; font-family:var(--font-body); font-size:10.5px; font-weight:700;
+    padding:2px 7px; border-radius:6px; width:fit-content;
+  }
+  .overdue-tag.tier1{color:var(--gold-soft); background:rgba(212,175,55,0.15);}
+  .overdue-tag.tier2{color:#f0a868; background:rgba(212,140,55,0.18);}
+  .overdue-tag.tier3{color:#e08075; background:rgba(192,71,58,0.2);}
+
+  .app-footer{
+    text-align:center; margin-top:40px; padding-top:20px; border-top:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+  }
+  .app-footer .brand-line{font-family:var(--font-display); font-size:13px; font-weight:700; letter-spacing:1px; color:var(--gold-soft);}
+  .app-footer .sub-line{font-size:10.5px; color:#5b7396; letter-spacing:0.5px;}
+  .app-footer .quote{font-size:11px; color:var(--muted); font-style:italic; margin-top:8px; max-width:480px;}
+
+  @media (max-width:760px){
+    .app{flex-direction:column;}
+    .sidebar{
+      display:flex; flex-direction:row; flex-wrap:nowrap; overflow-x:auto;
+      width:100%; border-right:none; border-bottom:1px solid var(--line);
+      padding:10px 14px; gap:8px; -webkit-overflow-scrolling:touch;
+    }
+    .sidebar .nav-label-group{display:none;}
+    .sidebar .nav-item{flex-shrink:0; white-space:nowrap; padding:9px 14px;}
+    .main{padding:16px;}
+    .topbar{padding:12px 16px;}
+    .brand-text .sub{display:none;}
+    .role-switcher{order:3; width:100%; overflow-x:auto;}
+    .role-switcher button{flex-shrink:0;}
+    .topbar-userinfo{order:2;}
+    .grid-4, .grid-3, .grid-2{grid-template-columns:1fr;}
+  }
+
+  /* Table jadi boleh scroll sisi dalam card pada skrin kecil, supaya lajur tak bertindih/terpotong */
+  .card{overflow-x:auto;}
+  .card table{min-width:640px;}
+
+  /* ===== LOGIN SCREEN ===== */
+  #loginScreen{
+    position:fixed; inset:0; z-index:200;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(212,175,55,0.08), transparent 45%),
+      linear-gradient(160deg, var(--navy-deep) 0%, var(--navy) 60%, #0d2038 100%);
+  }
+  .login-card{
+    width:380px; padding:34px 30px; border-radius:18px;
+    background:linear-gradient(165deg, var(--navy-card), var(--navy));
+    border:1px solid var(--line); box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  }
+  .login-card .brand-mark{margin:0 auto 14px;}
+  .login-card h2{font-family:var(--font-display); font-size:18px; text-align:center; font-weight:700;}
+  .login-card p.sub{text-align:center; font-size:12px; color:var(--muted); margin-top:4px; margin-bottom:22px;}
+  .login-field{margin-bottom:14px;}
+  .login-field label{font-size:11.5px; color:var(--muted); font-weight:600; display:block; margin-bottom:6px;}
+  .login-field input{
+    width:100%; padding:11px 13px; border-radius:10px; background:rgba(0,0,0,0.25);
+    border:1px solid var(--line); color:var(--white); font-size:13.5px;
+  }
+  .login-field input:focus{outline:none; border-color:var(--gold);}
+  #loginBtn{width:100%; margin-top:6px; padding:12px;}
+  #loginError{font-size:12px; color:#e08075; margin-top:10px; text-align:center; min-height:16px;}
+  #loginSpinner{display:none;}
+  .topbar-userinfo{display:flex; align-items:center; gap:10px;}
+  .topbar-userinfo .who{font-size:12px; text-align:right; line-height:1.3;}
+  .topbar-userinfo .who b{display:block; font-size:12.5px;}
+  .topbar-userinfo .who span{color:var(--muted); font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px;}
+  #logoutBtn{padding:8px 14px; font-size:12px;}
+  #app-shell{display:none;}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="brand-mark" style="width:46px; height:46px; font-size:18px;">SC</div>
+    <h2>SEJIWA C.A.K.N.A</h2>
+    <p class="sub">KV Matang Sarawak — Log Masuk</p>
+    <div class="login-field">
+      <label>Emel</label>
+      <input type="email" id="loginEmail" placeholder="nama@kvmatang.edu.my">
+    </div>
+    <div class="login-field">
+      <label>Kata Laluan</label>
+      <input type="password" id="loginPassword" placeholder="••••••••">
+    </div>
+    <button class="btn" id="loginBtn">Log Masuk</button>
+    <div id="loginError"></div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL (dipaparkan selepas login berjaya) ============ -->
+<div id="app-shell">
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">SC</div>
+    <div class="brand-text">
+      <div class="title">SEJIWA C.A.K.N.A</div>
+      <div class="sub">KV Matang Sarawak</div>
+    </div>
+  </div>
+  <div class="role-switcher" id="roleSwitcher">
+    <button class="active" data-role="admin">🛡 HEP Admin</button>
+    <button data-role="staff">👨‍🏫 Staff</button>
+    <button data-role="leader">🎓 Pemimpin VOKMAT</button>
+    <button data-role="student">🧑‍🎓 Pelajar</button>
+  </div>
+  <div class="topbar-userinfo">
+    <div class="who"><b id="whoName">—</b><span id="whoRole">—</span></div>
+    <button class="btn ghost" id="logoutBtn">Log Keluar</button>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar"></div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ================= ADMIN ================= -->
+    <div class="view" data-role="admin" data-page="dashboard">
+      <div class="page-head">
+        <div><h1>Dashboard Analitik</h1><p>Ringkasan keseluruhan sahsiah & disiplin — Jun 2026</p></div>
+        <button class="btn ghost">📄 Eksport Laporan Bulanan</button>
+      </div>
+      <div class="grid grid-4" style="margin-bottom:16px;">
+        <div class="card kpi"><div class="label">Jumlah Pelajar</div><div class="value" id="kpiTotalStudents">—</div><div class="delta up">aktif semua program</div></div>
+        <div class="card kpi"><div class="label">Merit Diluluskan</div><div class="value" id="kpiTotalMerit" style="color:var(--merit)">—</div><div class="delta up">jumlah mata terkumpul</div></div>
+        <div class="card kpi"><div class="label">Demerit Diluluskan</div><div class="value" id="kpiTotalDemerit" style="color:var(--demerit)">—</div><div class="delta down">jumlah mata terkumpul</div></div>
+        <div class="card kpi"><div class="label">Menunggu Kelulusan</div><div class="value" id="kpiPending">—</div><div class="delta">rekod pending</div></div>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <h3>Merit vs Demerit — 6 Bulan Terakhir <span class="tag">Bar Chart</span></h3>
+          <div class="bars">
+            <div class="bar-col"><span class="val">2.1k</span><div class="bar" style="height:70px;"></div><span class="lbl">Jan</span></div>
+            <div class="bar-col"><span class="val">2.6k</span><div class="bar" style="height:88px;"></div><span class="lbl">Feb</span></div>
+            <div class="bar-col"><span class="val">2.4k</span><div class="bar" style="height:80px;"></div><span class="lbl">Mac</span></div>
+            <div class="bar-col"><span class="val">3.0k</span><div class="bar" style="height:102px;"></div><span class="lbl">Apr</span></div>
+            <div class="bar-col"><span class="val">3.1k</span><div class="bar" style="height:108px;"></div><span class="lbl">Mei</span></div>
+            <div class="bar-col"><span class="val">3.5k</span><div class="bar" style="height:130px;"></div><span class="lbl">Jun</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Pecahan Kategori Demerit <span class="tag">Pie Chart</span></h3>
+          <div style="display:flex; align-items:center; gap:18px;">
+            <svg width="120" height="120" viewBox="0 0 32 32">
+              <circle r="16" cx="16" cy="16" fill="#16335a"/>
+              <circle r="16" cx="16" cy="16" fill="transparent" stroke="#C0473A" stroke-width="32" stroke-dasharray="44 56" transform="rotate(-90 16 16)"/>
+              <circle r="16" cx="16" cy="16" fill="transparent" stroke="#D4AF37" stroke-width="32" stroke-dasharray="28 72" stroke-dashoffset="-44" transform="rotate(-90 16 16)"/>
+              <circle r="16" cx="16" cy="16" fill="transparent" stroke="#5b7396" stroke-width="32" stroke-dasharray="18 82" stroke-dashoffset="-72" transform="rotate(-90 16 16)"/>
+              <circle r="16" cx="16" cy="16" fill="transparent" stroke="#3D8B6D" stroke-width="32" stroke-dasharray="10 90" stroke-dashoffset="-90" transform="rotate(-90 16 16)"/>
+            </svg>
+            <div style="font-size:12px; display:flex; flex-direction:column; gap:8px;">
+              <div><span style="color:#C0473A;">●</span> Kehadiran lewat — 44%</div>
+              <div><span style="color:#D4AF37;">●</span> Disiplin pakaian — 28%</div>
+              <div><span style="color:#5b7396;">●</span> Tatatertib — 18%</div>
+              <div><span style="color:#3D8B6D;">●</span> Tanggungjawab — 10%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>🏆 Kelas Sahsiah Terbaik Bulan Ini</h3>
+          <div class="leaderboard-row"><div class="rank-badge rank-1">1</div><div>DTA 3A — Teknologi Automotif</div><div class="lb-score merit">+482</div></div>
+          <div class="leaderboard-row"><div class="rank-badge rank-2">2</div><div>DTE 2B — Teknologi Elektrik</div><div class="lb-score merit">+451</div></div>
+          <div class="leaderboard-row"><div class="rank-badge rank-3">3</div><div>DTP 3A — Teknologi Pemesinan</div><div class="lb-score merit">+438</div></div>
+        </div>
+        <div class="card">
+          <h3>⭐ Pelajar Paling Meningkat</h3>
+          <div class="leaderboard-row"><div class="avatar">MH</div><div>Muhammad Haziq · DTA 2A</div><div class="lb-score merit">+38 mata</div></div>
+          <div class="leaderboard-row"><div class="avatar">SN</div><div>Siti Nurhaliza · DTE 1B</div><div class="lb-score merit">+31 mata</div></div>
+          <div class="leaderboard-row"><div class="avatar">AR</div><div>Ahmad Rizal · DTP 3B</div><div class="lb-score merit">+27 mata</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-role="admin" data-page="approval">
+      <div class="page-head"><div><h1>Kelulusan Rekod</h1><p>Senarai submission daripada Staff & Pemimpin VOKMAT menunggu pengesahan HEP</p></div></div>
+      <div id="approvalAlertBanner"></div>
+      <div class="card">
+        <table>
+          <tr><th>Tarikh & Masa</th><th>Kategori</th><th>Jenis</th><th>Pelajar</th><th>Mata</th><th>Dihantar Oleh</th><th>Status</th><th>Tindakan</th></tr>
+          <tbody id="approvalTableBody">
+            <tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">Memuatkan data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="view" data-role="admin" data-page="students">
+      <div class="page-head"><div><h1>Pangkalan Data Pelajar</h1><p>1,200 rekod pelajar — boleh cari, susun, eksport</p></div><button class="btn">+ Tambah Pelajar</button></div>
+      <div class="card">
+        <input placeholder="🔍 Cari nama, ID, atau kelas..." style="width:100%; padding:11px 14px; border-radius:10px; background:rgba(0,0,0,0.2); border:1px solid var(--line); color:white; margin-bottom:14px; font-size:13px;">
+        <table>
+          <tr><th>ID</th><th>Nama</th><th>Program</th><th>Kelas</th><th>Skor Sahsiah</th><th>Status</th></tr>
+          <tbody id="studentsTableBody">
+            <tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">Memuatkan data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= STAFF ================= -->
+    <div class="view" data-role="staff" data-page="scan">
+      <div class="page-head"><div><h1>Imbas Kad Pelajar</h1><p>Imbas QR untuk rekod merit / demerit dalam masa kurang 5 saat</p></div></div>
+      <div class="grid grid-2">
+        <div class="card" style="text-align:center;">
+          <div class="qr-frame">
+            <svg width="90" height="90" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="7" height="7" stroke="#D4AF37" stroke-width="1.5"/><rect x="15" y="2" width="7" height="7" stroke="#D4AF37" stroke-width="1.5"/><rect x="2" y="15" width="7" height="7" stroke="#D4AF37" stroke-width="1.5"/><rect x="15" y="15" width="3" height="3" fill="#D4AF37"/><rect x="19" y="19" width="3" height="3" fill="#D4AF37"/></svg>
+          </div>
+          <p style="margin-top:14px; font-size:12.5px; color:var(--muted);">Mengimbas... arahkan kod QR ke tengah kamera</p>
+          <div class="student-found">
+            <div class="photo">FH</div>
+            <div style="text-align:left;">
+              <div style="font-weight:700; font-size:14px;">Fikri Hakim bin Yusof</div>
+              <div style="font-size:12px; color:var(--muted);">DTP 1B · Teknologi Pemesinan · ID: 24108821</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Pilih Tindakan</h3>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">MERIT — Kategori Positif</p>
+          <div class="category-grid">
+            <button class="cat-btn"><div class="pts plus">+5</div><div class="name">Adab & Kesantunan</div></button>
+            <button class="cat-btn"><div class="pts plus">+10</div><div class="name">Leadership</div></button>
+            <button class="cat-btn"><div class="pts plus">+5</div><div class="name">Tanggungjawab</div></button>
+            <button class="cat-btn"><div class="pts plus">+10</div><div class="name">Sahsiah Industri</div></button>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin:16px 0 8px;">DEMERIT — Kategori Disiplin</p>
+          <div class="category-grid">
+            <button class="cat-btn demerit"><div class="pts minus">-2</div><div class="name">Lewat (5 minit)</div></button>
+            <button class="cat-btn demerit"><div class="pts minus">-3</div><div class="name">Pakaian tidak kemas</div></button>
+            <button class="cat-btn demerit"><div class="pts minus">-5</div><div class="name">Bahasa kesat</div></button>
+            <button class="cat-btn demerit"><div class="pts minus">-5</div><div class="name">Mengabaikan arahan</div></button>
+          </div>
+          <button class="btn" style="width:100%; margin-top:16px;">Hantar untuk Kelulusan HEP →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-role="staff" data-page="myrecords">
+      <div class="page-head"><div><h1>Rekod Saya</h1><p>Status submission yang anda hantar</p></div></div>
+      <div class="card">
+        <table>
+          <tr><th>Pelajar</th><th>Kategori</th><th>Mata</th><th>Tarikh</th><th>Status</th></tr>
+          <tr><td>Fikri Hakim</td><td>Leadership</td><td style="color:var(--merit)">+10</td><td>29 Jun 2026</td><td><span class="pill pending">Menunggu</span></td></tr>
+          <tr><td>Nurul Aina</td><td>Lewat 20 minit</td><td style="color:var(--demerit)">-5</td><td>28 Jun 2026</td><td><span class="pill pending">Menunggu</span></td></tr>
+          <tr><td>Hafiz Iskandar</td><td>Adab & Kesantunan</td><td style="color:var(--merit)">+5</td><td>27 Jun 2026</td><td><span class="pill approved">Diluluskan</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= LEADER ================= -->
+    <div class="view" data-role="leader" data-page="scan">
+      <div class="page-head"><div><h1>Imbas & Rekod Pantas</h1><p>Pemimpin VOKMAT — rekod tingkah laku pelajar di lapangan</p></div></div>
+      <div class="grid grid-2">
+        <div class="card" style="text-align:center;">
+          <div class="qr-frame" style="width:180px; height:180px; margin:0 auto;">
+            <svg width="70" height="70" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="7" height="7" stroke="#D4AF37" stroke-width="1.5"/><rect x="15" y="2" width="7" height="7" stroke="#D4AF37" stroke-width="1.5"/><rect x="2" y="15" width="7" height="7" stroke="#D4AF37" stroke-width="1.5"/></svg>
+          </div>
+          <button class="btn" style="margin-top:16px; width:100%;">📷 Mulakan Imbasan</button>
+          <p style="font-size:11.5px; color:var(--muted); margin-top:10px;">Sertakan foto bukti jika perlu (pilihan)</p>
+        </div>
+        <div class="card">
+          <h3>Tindakan Pantas</h3>
+          <div class="category-grid">
+            <button class="cat-btn"><div class="pts plus">+5</div><div class="name">Tingkah laku positif</div></button>
+            <button class="cat-btn demerit"><div class="pts minus">-3</div><div class="name">Isu disiplin</div></button>
+          </div>
+          <div style="margin-top:16px;">
+            <label style="font-size:12px; color:var(--muted);">Catatan ringkas</label>
+            <textarea rows="3" placeholder="cth: membantu mengemas kantin selepas makan tengahari" style="width:100%; margin-top:6px; padding:10px; border-radius:9px; background:rgba(0,0,0,0.2); border:1px solid var(--line); color:white; font-size:12.5px;"></textarea>
+          </div>
+          <button class="btn" style="width:100%; margin-top:14px;">Hantar Rekod</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-role="leader" data-page="status">
+      <div class="page-head"><div><h1>Status Submission Saya</h1><p>Jejak rekod yang anda hantar minggu ini</p></div></div>
+      <div class="card">
+        <div class="leaderboard-row"><div class="rank-badge rank-other">✓</div><div>Tan Wei Ming — bantu acara kolej</div><span class="pill approved">Diluluskan</span></div>
+        <div class="leaderboard-row"><div class="rank-badge rank-other">⏳</div><div>Aiman Hafiz — buang sampah merata</div><span class="pill pending">Menunggu</span></div>
+        <div class="leaderboard-row"><div class="rank-badge rank-other">✓</div><div>Dayang Sarah — sopan dgn pensyarah</div><span class="pill approved">Diluluskan</span></div>
+      </div>
+    </div>
+
+    <!-- ================= STUDENT ================= -->
+    <div class="view" data-role="student" data-page="myscore">
+      <div class="page-head"><div><h1>Skor Sahsiah Saya</h1><p>Muhammad Haziq · DTA 2A · Teknologi Automotif</p></div></div>
+      <div class="grid grid-3" style="margin-bottom:16px;">
+        <div class="card kpi"><div class="label">Jumlah Merit</div><div class="value" style="color:var(--merit)">187</div></div>
+        <div class="card kpi"><div class="label">Jumlah Demerit</div><div class="value" style="color:var(--demerit)">45</div></div>
+        <div class="card kpi"><div class="label">Skor Bersih</div><div class="value">+142</div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <h3>🏅 Lencana Pencapaian</h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <span class="badge">⭐ Pelajar Contoh Bulanan</span>
+          <span class="badge">🛠 Sahsiah Industri</span>
+          <span class="badge">🤝 Sukarelawan Aktif</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Sejarah Terkini</h3>
+        <table>
+          <tr><th>Tarikh</th><th>Kategori</th><th>Mata</th></tr>
+          <tr><td>29 Jun</td><td>Leadership — bantu aktiviti kolej</td><td style="color:var(--merit)">+10</td></tr>
+          <tr><td>22 Jun</td><td>Lewat ke kelas (5 minit)</td><td style="color:var(--demerit)">-2</td></tr>
+          <tr><td>14 Jun</td><td>Adab & Kesantunan</td><td style="color:var(--merit)">+5</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="view" data-role="student" data-page="liga">
+      <div class="page-head"><div><h1>Liga Kelas C.A.K.N.A</h1><p>Kedudukan kelas — Jun 2026</p></div></div>
+      <div class="card" style="margin-bottom:16px;">
+        <h3>Kedudukan Kelas</h3>
+        <div class="leaderboard-row"><div class="rank-badge rank-1">1</div><div>DTA 3A</div><div class="lb-score merit">+482</div></div>
+        <div class="leaderboard-row"><div class="rank-badge rank-2">2</div><div>DTE 2B</div><div class="lb-score merit">+451</div></div>
+        <div class="leaderboard-row"><div class="rank-badge rank-3">3</div><div>DTP 3A</div><div class="lb-score merit">+438</div></div>
+        <div class="leaderboard-row" style="background:rgba(212,175,55,0.06); border-radius:10px;"><div class="rank-badge rank-other">7</div><div><b>DTA 2A (Kelas saya)</b></div><div class="lb-score merit">+312</div></div>
+      </div>
+      <div class="card">
+        <h3>🥇 Kedudukan Program</h3>
+        <div class="leaderboard-row"><div class="rank-badge rank-1">1</div><div>Diploma Teknologi Automotif</div></div>
+        <div class="leaderboard-row"><div class="rank-badge rank-2">2</div><div>Teknologi Elektrik</div></div>
+        <div class="leaderboard-row"><div class="rank-badge rank-3">3</div><div>Teknologi Pemesinan</div></div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <b>Status Fasa 1:</b> Login, Dashboard Admin (KPI, senarai pelajar, kelulusan rekod) kini disambungkan kepada data <b>live</b> dari Supabase. Bahagian Staff, Pemimpin VOKMAT dan Pelajar masih memaparkan reka bentuk demo — akan disambungkan ke data sebenar pada peringkat seterusnya.
+    </div>
+
+    <div class="app-footer">
+      <span class="brand-line">SEJIWA C.A.K.N.A</span>
+      <span class="sub-line">Digital Character Intelligence System</span>
+      <span class="sub-line">Kolej Vokasional Matang Sarawak</span>
+      <span class="quote">"Menghubungkan data, membina nilai, mencipta generasi beradab."</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- /app-shell -->
+
+<script>
+// =====================================================================
+// SUPABASE CONFIG
+// =====================================================================
+const SUPABASE_URL = 'https://ljuxwtcmairpuhtcexoe.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_DiwlPVuMpuU9Wj5l_K_AlA_V08SbSs9';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUserProfile = null; // { id, full_name, role, student_id }
+
+const nav = {
+  admin: [
+    {icon:'📊', label:'Dashboard', page:'dashboard'},
+    {icon:'✅', label:'Kelulusan', page:'approval'},
+    {icon:'🧑‍🎓', label:'Pelajar', page:'students'},
+  ],
+  staff: [
+    {icon:'📷', label:'Imbas QR', page:'scan'},
+    {icon:'📋', label:'Rekod Saya', page:'myrecords'},
+  ],
+  leader: [
+    {icon:'📷', label:'Imbas & Rekod', page:'scan'},
+    {icon:'📋', label:'Status Saya', page:'status'},
+  ],
+  student: [
+    {icon:'⭐', label:'Skor Saya', page:'myscore'},
+    {icon:'🏆', label:'Liga C.A.K.N.A', page:'liga'},
+  ],
+};
+
+let currentRole = 'admin';
+
+// ---------------------------------------------------------------------
+// LOGIN
+// ---------------------------------------------------------------------
+document.getElementById('loginBtn').addEventListener('click', handleLogin);
+document.getElementById('loginPassword').addEventListener('keydown', (e) => { if(e.key === 'Enter') handleLogin(); });
+
+async function handleLogin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errorEl = document.getElementById('loginError');
+  errorEl.textContent = '';
+
+  if(!email || !password){
+    errorEl.textContent = 'Sila isi emel dan kata laluan.';
+    return;
+  }
+
+  const loginBtn = document.getElementById('loginBtn');
+  loginBtn.textContent = 'Sedang log masuk...';
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+  loginBtn.textContent = 'Log Masuk';
+
+  if(error){
+    errorEl.textContent = 'Emel atau kata laluan salah. Sila cuba lagi.';
+    return;
+  }
+
+  await loadProfileAndStartApp();
+}
+
+async function loadProfileAndStartApp(){
+  const { data: userData } = await sb.auth.getUser();
+  if(!userData?.user){
+    showLoginScreen();
+    return;
+  }
+
+  const { data: profile, error: profileError } = await sb
+    .from('profiles')
+    .select('id, full_name, role, student_id')
+    .eq('id', userData.user.id)
+    .single();
+
+  if(profileError || !profile){
+    document.getElementById('loginError').textContent = 'Akaun ini belum dikaitkan dengan sebarang profile/role. Sila hubungi Admin.';
+    await sb.auth.signOut();
+    return;
+  }
+
+  currentUserProfile = profile;
+  showApp();
+}
+
+function showLoginScreen(){
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+}
+
+function showApp(){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'block';
+  document.getElementById('whoName').textContent = currentUserProfile.full_name;
+  document.getElementById('whoRole').textContent = roleLabel(currentUserProfile.role);
+  applyAccessControl();
+  switchRole(currentUserProfile.role);
+}
+
+function roleLabel(role){
+  return { admin:'HEP Admin', staff:'Staff', leader:'Pemimpin VOKMAT', student:'Pelajar' }[role] || role;
+}
+
+// ---------------------------------------------------------------------
+// LOGOUT
+// ---------------------------------------------------------------------
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  currentUserProfile = null;
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+  showLoginScreen();
+});
+
+// ---------------------------------------------------------------------
+// ROLE-BASED ACCESS CONTROL (UI level — RLS adalah penjaga sebenar di DB)
+// ---------------------------------------------------------------------
+function applyAccessControl(){
+  const switcherButtons = document.querySelectorAll('#roleSwitcher button');
+  const role = currentUserProfile.role;
+  if(role === 'admin'){
+    switcherButtons.forEach(b => b.style.display = 'flex');
+  } else {
+    switcherButtons.forEach(b => {
+      b.style.display = (b.dataset.role === role) ? 'flex' : 'none';
+    });
+  }
+}
+
+function renderSidebar(role){
+  const items = nav[role];
+  const sbEl = document.getElementById('sidebar');
+  sbEl.innerHTML = `<div class="nav-label-group">Menu</div>` + items.map((it, i) =>
+    `<div class="nav-item ${i===0?'active':''}" data-page="${it.page}"><span class="nav-icon">${it.icon}</span>${it.label}</div>`
+  ).join('');
+  sbEl.querySelectorAll('.nav-item').forEach(el => {
+    el.addEventListener('click', () => switchPage(role, el.dataset.page));
+  });
+}
+
+function switchPage(role, page){
+  document.querySelectorAll(`.view[data-role="${role}"]`).forEach(v => v.classList.remove('active'));
+  document.querySelector(`.view[data-role="${role}"][data-page="${page}"]`).classList.add('active');
+  document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+
+  if(role === 'admin' && page === 'approval') loadApprovalQueue();
+  if(role === 'admin' && page === 'students') loadStudentsTable();
+}
+
+function switchRole(role){
+  // Admin boleh "lihat sebagai" role lain (audit/QA) sebab RLS benarkan admin lihat semua.
+  // Role lain hanya boleh switch ke diri sendiri (butang lain pun disembunyikan).
+  if(currentUserProfile.role !== 'admin' && role !== currentUserProfile.role) return;
+
+  currentRole = role;
+  document.querySelectorAll('#roleSwitcher button').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  renderSidebar(role);
+  const firstPage = nav[role][0].page;
+  document.querySelector(`.view[data-role="${role}"][data-page="${firstPage}"]`).classList.add('active');
+
+  if(role === 'admin'){
+    loadAdminDashboard();
+  }
+}
+
+document.querySelectorAll('#roleSwitcher button').forEach(btn => {
+  btn.addEventListener('click', () => switchRole(btn.dataset.role));
+});
+
+// =====================================================================
+// LIVE DATA — ADMIN
+// =====================================================================
+async function loadAdminDashboard(){
+  // KPI: jumlah pelajar
+  const { count: studentCount } = await sb.from('students').select('*', { count: 'exact', head: true }).eq('is_active', true);
+  document.getElementById('kpiTotalStudents').textContent = (studentCount ?? 0).toLocaleString('ms-MY');
+
+  // KPI: jumlah merit & demerit (yang APPROVED)
+  const { data: scores } = await sb.from('student_scores').select('total_merit, total_demerit');
+  if(scores){
+    const totalMerit = scores.reduce((sum, r) => sum + (r.total_merit || 0), 0);
+    const totalDemerit = scores.reduce((sum, r) => sum + (r.total_demerit || 0), 0);
+    document.getElementById('kpiTotalMerit').textContent = totalMerit.toLocaleString('ms-MY');
+    document.getElementById('kpiTotalDemerit').textContent = totalDemerit.toLocaleString('ms-MY');
+  }
+
+  // KPI: rekod pending (merit + demerit)
+  const { count: pendingMerit } = await sb.from('merit_records').select('*', { count:'exact', head:true }).eq('status','pending');
+  const { count: pendingDemerit } = await sb.from('demerit_records').select('*', { count:'exact', head:true }).eq('status','pending');
+  document.getElementById('kpiPending').textContent = ((pendingMerit||0) + (pendingDemerit||0)).toLocaleString('ms-MY');
+
+  loadStudentsTable();
+  loadApprovalQueue();
+}
+
+async function loadStudentsTable(){
+  const tbody = document.getElementById('studentsTableBody');
+  const { data, error } = await sb.from('student_scores').select('*').order('full_name');
+
+  if(error){
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--demerit); text-align:center; padding:16px;">Ralat memuatkan data: ${error.message}</td></tr>`;
+    return;
+  }
+  if(!data || data.length === 0){
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px;">Tiada rekod pelajar lagi.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(s => {
+    const initials = s.full_name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const net = s.net_score ?? 0;
+    const netColor = net >= 0 ? 'var(--merit)' : 'var(--demerit)';
+    const statusPill = net >= 0 ? '<span class="pill approved">Aktif</span>' : '<span class="pill pending">Dipantau</span>';
+    return `<tr>
+      <td><span class="avatar">${initials}</span>${s.student_id_no}</td>
+      <td>${s.full_name}</td>
+      <td>${s.program}</td>
+      <td>${s.class_name}</td>
+      <td style="color:${netColor}; font-weight:700;">${net >= 0 ? '+' : ''}${net}</td>
+      <td>${statusPill}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadApprovalQueue(){
+  const tbody = document.getElementById('approvalTableBody');
+  const banner = document.getElementById('approvalAlertBanner');
+  tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px;">Memuatkan data...</td></tr>`;
+
+  const [meritRes, demeritRes] = await Promise.all([
+    sb.from('merit_records')
+      .select('id, points, description, status, created_at, students(full_name, class_name), merit_categories(name), profiles!merit_records_submitted_by_fkey(full_name)')
+      .order('created_at', { ascending:false }).limit(20),
+    sb.from('demerit_records')
+      .select('id, points, description, status, created_at, students(full_name, class_name), demerit_categories(name), profiles!demerit_records_submitted_by_fkey(full_name)')
+      .order('created_at', { ascending:false }).limit(20),
+  ]);
+
+  if(meritRes.error || demeritRes.error){
+    tbody.innerHTML = `<tr><td colspan="8" style="color:var(--demerit); text-align:center; padding:16px;">Ralat: ${(meritRes.error||demeritRes.error).message}</td></tr>`;
+    return;
+  }
+
+  const rows = [
+    ...(meritRes.data||[]).map(r => ({...r, kind:'merit', category: r.merit_categories?.name})),
+    ...(demeritRes.data||[]).map(r => ({...r, kind:'demerit', category: r.demerit_categories?.name})),
+  ].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+
+  if(rows.length === 0){
+    banner.innerHTML = '';
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px;">Tiada rekod lagi.</td></tr>`;
+    return;
+  }
+
+  // --- Kira kes pending mengikut 3 tahap ketertangguhan: 1 hari / 3 hari / 7 hari ---
+  const now = new Date();
+  const pendingCases = rows.filter(r => r.status === 'pending');
+  const tier3 = pendingCases.filter(r => (now - new Date(r.created_at))/(1000*60*60*24) > 7);   // kritikal
+  const tier2 = pendingCases.filter(r => { const d=(now - new Date(r.created_at))/(1000*60*60*24); return d > 3 && d <= 7; }); // serius
+  const tier1 = pendingCases.filter(r => { const d=(now - new Date(r.created_at))/(1000*60*60*24); return d > 1 && d <= 3; }); // amaran awal
+
+  if(tier3.length > 0){
+    const oldestDays = Math.floor(Math.max(...tier3.map(r => (now - new Date(r.created_at))/(1000*60*60*24))));
+    banner.innerHTML = `<div class="alert-banner" style="border-color:rgba(192,71,58,0.5); background:rgba(192,71,58,0.14);">
+      <span class="icon">🚨</span>
+      <div><b>${tier3.length} kes kritikal</b> tertangguh lebih 7 hari (paling lama ${oldestDays} hari). Sila semak dan luluskan SEGERA — pelajar/staff mungkin sedang menunggu maklum balas.</div>
+    </div>`;
+  } else if(tier2.length > 0){
+    banner.innerHTML = `<div class="alert-banner">
+      <span class="icon">⚠️</span>
+      <div><b>${tier2.length} kes</b> tertangguh 3-7 hari menunggu kelulusan. Sila luluskan secepat mungkin.</div>
+    </div>`;
+  } else if(tier1.length > 0){
+    banner.innerHTML = `<div class="alert-banner" style="border-color:rgba(212,175,55,0.35); background:rgba(212,175,55,0.08);">
+      <span class="icon">🔔</span>
+      <div><b>${tier1.length} kes</b> sudah lebih 1 hari belum diluluskan. Amaran awal — belum kritikal.</div>
+    </div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const name = r.students?.full_name || '—';
+    const className = r.students?.class_name || '';
+    const initials = name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const pointsColor = r.kind === 'merit' ? 'var(--merit)' : 'var(--demerit)';
+    const pointsSign = r.kind === 'merit' ? '+' : '-';
+    const submitter = r.profiles?.full_name || '—';
+    const statusPill = r.status === 'pending'
+      ? '<span class="pill pending">Menunggu</span>'
+      : r.status === 'approved' ? '<span class="pill approved">Diluluskan</span>' : '<span class="pill rejected">Ditolak</span>';
+    const actionCell = r.status === 'pending'
+      ? `<button class="btn merit-btn" style="padding:6px 10px; font-size:11px;" onclick="decideRecord('${r.kind}','${r.id}','approved')">Lulus</button>
+         <button class="btn demerit-btn" style="padding:6px 10px; font-size:11px; margin-left:4px;" onclick="decideRecord('${r.kind}','${r.id}','rejected')">Tolak</button>`
+      : '—';
+
+    const createdDate = new Date(r.created_at);
+    const dateStr = createdDate.toLocaleDateString('ms-MY', { day:'2-digit', month:'short', year:'numeric' });
+    const timeStr = createdDate.toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' });
+    const daysSince = Math.floor((now - createdDate) / (1000*60*60*24));
+    let overdueTag = '';
+    if(r.status === 'pending'){
+      if(daysSince > 7) overdueTag = `<span class="overdue-tag tier3">🚨 Tertangguh ${daysSince} hari</span>`;
+      else if(daysSince > 3) overdueTag = `<span class="overdue-tag tier2">⚠ Tertangguh ${daysSince} hari</span>`;
+      else if(daysSince > 1) overdueTag = `<span class="overdue-tag tier1">🔔 ${daysSince} hari</span>`;
+    }
+
+    return `<tr>
+      <td class="date-cell">${dateStr}<br>${timeStr}${overdueTag}</td>
+      <td>${r.category || '—'}</td>
+      <td>${r.kind === 'merit' ? 'Merit' : 'Demerit'}</td>
+      <td><span class="avatar">${initials}</span>${name} · ${className}</td>
+      <td style="color:${pointsColor}">${pointsSign}${r.points}</td>
+      <td>${submitter}</td>
+      <td>${statusPill}</td>
+      <td>${actionCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function decideRecord(kind, id, decision){
+  const table = kind === 'merit' ? 'merit_records' : 'demerit_records';
+  const { error } = await sb.from(table)
+    .update({ status: decision, approved_by: currentUserProfile.id, approved_at: new Date().toISOString() })
+    .eq('id', id);
+
+  if(error){
+    alert('Ralat mengemaskini rekod: ' + error.message);
+    return;
+  }
+  await loadApprovalQueue();
+  await loadAdminDashboard();
+}
+
+// ---------------------------------------------------------------------
+// SEMAK SESI SEDIA ADA BILA PAGE DI-RELOAD
+// ---------------------------------------------------------------------
+(async function init(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(session){
+    await loadProfileAndStartApp();
+  } else {
+    showLoginScreen();
+  }
+})();
+</script>
+
+</body>
+</html>
